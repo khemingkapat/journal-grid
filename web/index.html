@@ -37,6 +37,19 @@
       <section class="pane pane-editor">
         <div id="editor-host" class="editor-host"></div>
         <div class="editor-footer">
+          <div class="ai-guide-wrap">
+            <button id="copy-ai-guide" class="btn btn-ai" type="button">
+              <span id="copy-ai-guide-status">AI Guide ⎘</span>
+            </button>
+            <div class="ai-guide-tooltip" role="tooltip">
+              <strong>New to JournalGrid's Universal Tabular YAML?</strong>
+              <p>
+                This uses a brand-new Cell/Table config schema that AI models don't know yet.
+                Click to copy <b>AI_GUIDE.md</b>, paste it into ChatGPT, Claude, or Gemini,
+                and describe your ideal journal so your AI can write valid YAML for you.
+              </p>
+            </div>
+          </div>
           <button id="generate-btn" class="btn btn-primary">
             Generate <kbd>Ctrl ↵</kbd>
           </button>
@@ -126,10 +139,6 @@
             <button id="dl-yaml" class="output-row">
               <span class="output-name">config.yaml</span>
               <span class="output-action">↓</span>
-            </button>
-            <button id="copy-ai-guide" class="output-row" title="Copy the full YAML spec to paste into ChatGPT, Claude, or Gemini">
-              <span class="output-name">AI_GUIDE.md</span>
-              <span class="output-action" id="copy-ai-guide-status">Copy for AI ⎘</span>
             </button>
           </div>
         </div>

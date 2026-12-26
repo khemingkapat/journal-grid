@@ -1234,7 +1234,7 @@ copyAiGuideBtn.addEventListener("click", async () => {
     await navigator.clipboard.writeText(aiGuideMd);
     copyAiGuideStatus.textContent = "Copied ✓";
     window.setTimeout(() => {
-      copyAiGuideStatus.textContent = "Copy for AI ⎘";
+      copyAiGuideStatus.textContent = "AI Guide ⎘";
     }, 1800);
   } catch {
     downloadBlob(new Blob([aiGuideMd], { type: "text/markdown;charset=utf-8" }), "AI_GUIDE.md");
