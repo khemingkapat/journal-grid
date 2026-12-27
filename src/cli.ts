@@ -4,7 +4,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 import { parseIcsEvents } from "./ics.js";
-import { imposeJournalPlan, type PrintMode, type SheetSizeName } from "./impose.js";
+import {
+  imposeJournalPlan,
+  type FoldLineStyle,
+  type PrintMode,
+  type SheetSizeName,
+} from "./impose.js";
 import { buildJournalPlan } from "./planner.js";
 import { type RawJournalConfig, resolveConfig } from "./schema.js";
 
@@ -18,6 +23,8 @@ interface CliArgs {
   sheet: SheetSizeName;
   sheetsPerSig: number;
   cropMarks: boolean;
+  paperThicknessMm: number;
+  foldLine: FoldLineStyle;
 }
 
 function parseArgs(argv: string[]): CliArgs {
@@ -30,6 +37,8 @@ function parseArgs(argv: string[]): CliArgs {
   let sheet: SheetSizeName = "a4";
   let sheetsPerSig = 4;
   let cropMarks = true;
+  let paperThicknessMm = 0;
+  let foldLine: FoldLineStyle = "inside-ticks";
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -54,26 +63,37 @@ function parseArgs(argv: string[]): CliArgs {
       else throw new Error(`Invalid --sheet "${String(s)}". Expected: a4, a3, letter.`);
     } else if (arg === "--sheets-per-sig") {
       sheetsPerSig = Number(argv[++i] ?? "4");
+    } else if (arg === "--paper-thickness") {
+      paperThicknessMm = Number(argv[++i] ?? "0");
+      if (!Number.isFinite(paperThicknessMm) || paperThicknessMm < 0) {
+        throw new Error(`Invalid --paper-thickness "${String(paperThicknessMm)}". Expected a non-negative number in mm.`);
+      }
+    } else if (arg === "--fold-line") {
+      const f = argv[++i] as FoldLineStyle | undefined;
+      if (f === "inside-ticks" || f === "outside-ticks" || f === "dashed" || f === "none") foldLine = f;
+      else throw new Error(`Invalid --fold-line "${String(f)}". Expected: inside-ticks, dashed, outside-ticks, none.`);
     } else if (arg === "--no-crop-marks") {
       cropMarks = false;
     } else if (arg === "--help" || arg === "-h") {
       console.log(`Usage: journal-cli [options]
-  -c, --config <path>       Path to journal YAML or JSON config (default: presets/weekly-slim.yaml)
-  -o, --out <path>          Output PDF path (default: out/journal.pdf)
-      --ics <path>          Import holidays/events from a .ics file (repeatable)
-      --print <mode>        Export mode: digital (default) | signatures | loose-leaf
-      --sheet <size>        Printer sheet: a4 (default) | a3 | letter
-      --sheets-per-sig <n>  Sheets per sewn signature (default: 4 = 16p; 0 = single booklet)
-      --no-crop-marks       Disable corner crop & fold marks in print modes
-      --plan-only           Write resolved plan JSON without compiling PDF
-      --png-dir <dir>       Also render PNG previews via pdftoppm into <dir>`);
+  -c, --config <path>         Path to journal YAML or JSON config (default: presets/weekly-slim.yaml)
+  -o, --out <path>            Output PDF path (default: out/journal.pdf)
+      --ics <path>            Import holidays/events from a .ics file (repeatable)
+      --print <mode>          Export mode: digital (default) | signatures | loose-leaf
+      --sheet <size>          Printer sheet: a4 (default) | a3 | letter
+      --sheets-per-sig <n>    Sheets per sewn signature (default: 4 = 16p; 0 = single booklet)
+      --paper-thickness <mm>  Single-sheet thickness for outer spine creep (default: 0; e.g. 0.10 for 80gsm)
+      --fold-line <style>     Spine fold guide: inside-ticks (default) | dashed | outside-ticks | none
+      --no-crop-marks         Disable corner crop marks in print modes
+      --plan-only             Write resolved plan JSON without compiling PDF
+      --png-dir <dir>         Also render PNG previews via pdftoppm into <dir>`);
       process.exit(0);
     } else {
       throw new Error(`Unknown argument: ${arg}`);
     }
   }
 
-  return { configPath, outPath, planOnly, pngDir, icsPaths, printMode, sheet, sheetsPerSig, cropMarks };
+  return { configPath, outPath, planOnly, pngDir, icsPaths, printMode, sheet, sheetsPerSig, cropMarks, paperThicknessMm, foldLine };
 }
 
 async function main(): Promise<void> {
@@ -126,6 +146,8 @@ async function main(): Promise<void> {
     sheet: args.sheet,
     sheets_per_signature: args.sheetsPerSig,
     crop_marks: args.cropMarks,
+    paper_thickness_mm: args.paperThicknessMm,
+    fold_line: args.foldLine,
   });
 
   // Always stage plan.json inside repoRoot/out/.plans so --out outside repoRoot never escapes Typst --root.

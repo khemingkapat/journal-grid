@@ -159,8 +159,27 @@
                   <option value="0">All (1 booklet)</option>
                 </select>
               </label>
+              <label id="print-creep-row" class="print-row" title="Add outer spine wrap allowance so nested fore-edges line up flush">
+                <span>Paper (Creep)</span>
+                <select id="print-paper-thickness" class="select select-sm">
+                  <option value="0" selected>Off</option>
+                  <option value="0.09">70 gsm (0.09mm)</option>
+                  <option value="0.10">80 gsm (0.10mm)</option>
+                  <option value="0.12">100 gsm (0.12mm)</option>
+                  <option value="0.15">120 gsm (0.15mm)</option>
+                </select>
+              </label>
+              <label id="print-fold-row" class="print-row">
+                <span>Fold guide</span>
+                <select id="print-fold-line" class="select select-sm">
+                  <option value="inside-ticks" selected>Inside ticks</option>
+                  <option value="dashed">Full dashed line</option>
+                  <option value="outside-ticks">Outside ticks</option>
+                  <option value="none">None</option>
+                </select>
+              </label>
               <div class="print-checks">
-                <label class="toggle"><input id="print-crop" type="checkbox" checked /><span>Crop &amp; fold marks</span></label>
+                <label class="toggle"><input id="print-crop" type="checkbox" checked /><span>Crop marks</span></label>
                 <label class="toggle"><input id="print-preview-imposed" type="checkbox" /><span>Preview A4 sheets</span></label>
               </div>
               <details class="print-guide">
