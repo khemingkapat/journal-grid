@@ -3,12 +3,15 @@ import { NO_BORDER_EDGE } from "./schema.js";
 
 export type PrintMode = "digital" | "signatures" | "loose-leaf";
 export type SheetSizeName = "a4" | "a3" | "letter";
+export type FoldLineStyle = "inside-ticks" | "outside-ticks" | "dashed" | "none";
 
 export interface PrintOptions {
   mode: PrintMode;
   sheet: SheetSizeName;
   sheets_per_signature: number; // 0 = all pages in 1 single booklet; typical sewn = 4 (16p)
   crop_marks: boolean;
+  paper_thickness_mm?: number; // single-sheet caliper in mm (0 = off; e.g. 0.10 for 80gsm)
+  fold_line?: FoldLineStyle; // default: "inside-ticks"
 }
 
 export interface ImposedSlot {
@@ -23,6 +26,7 @@ export interface ImposedSlot {
 export interface ImposedSheet {
   sheet_label: string;
   fold_x_mm: number | null;
+  spine_gap_mm: number;
   crop_box: { x_mm: number; y_mm: number; width_mm: number; height_mm: number } | null;
   slots: ImposedSlot[];
 }
@@ -35,9 +39,16 @@ export interface ImpositionPlan {
   orientation: "portrait" | "landscape";
   duplex_flip: "long-edge" | "short-edge";
   crop_marks: boolean;
+  fold_line: FoldLineStyle;
+  paper_thickness_mm: number;
+  max_spine_gap_mm: number;
   total_logical_pages: number;
   signature_count: number;
   sheets: ImposedSheet[];
+}
+
+function roundMm(value: number): number {
+  return Math.round(value * 1000) / 1000;
 }
 
 export const SHEET_DIMS_MM: Record<SheetSizeName, { width_mm: number; height_mm: number }> = {
@@ -135,21 +146,11 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
 
   if (opts.mode === "signatures") {
     const pages = flattenLogicalPages(plan);
-    const folioW = pw * 2;
-    const folioH = ph;
-    const sheetSpec = chooseSheetOrientation(folioW, folioH, opts.sheet);
-
-    // Top-left aligned on Front (x = 0, y = 0) so only 2 straight cuts are needed
-    // (bottom + right) and the leftover bottom strip stays intact for reuse!
-    // On Back (duplex long-edge/short-edge flip around vertical axis), mirror X to `sheetW - folioW`
-    // so front & back register to 0.0mm.
-    const frontOriginX = 0;
-    const backOriginX = sheetSpec.width_mm - folioW;
-    const originY = 0;
-    const frontFoldX = frontOriginX + pw;
-    const backFoldX = backOriginX + pw;
-    const frontCropBox = { x_mm: frontOriginX, y_mm: originY, width_mm: folioW, height_mm: folioH };
-    const backCropBox = { x_mm: backOriginX, y_mm: originY, width_mm: folioW, height_mm: folioH };
+    const paperThickness =
+      opts.paper_thickness_mm !== undefined && Number.isFinite(opts.paper_thickness_mm) && opts.paper_thickness_mm > 0
+        ? opts.paper_thickness_mm
+        : 0;
+    const foldLine: FoldLineStyle = opts.fold_line ?? "inside-ticks";
 
     const totalPages = pages.length;
     const sheetsPerSig =
@@ -159,6 +160,20 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
     const pagesPerSig = sheetsPerSig * 4;
     const sigCount = Math.max(1, Math.ceil(totalPages / pagesPerSig));
 
+    // Compute widest outer folio (including spine wrap allowance) so sheet orientation & bounds
+    // are chosen consistently for every sheet in the document.
+    let maxSheetsInAnySig = 1;
+    for (let sig = 0; sig < sigCount; sig++) {
+      const sliceLen = Math.min(pagesPerSig, Math.max(0, totalPages - sig * pagesPerSig));
+      const actualSheets = Math.max(1, Math.ceil(sliceLen / 4));
+      if (actualSheets > maxSheetsInAnySig) maxSheetsInAnySig = actualSheets;
+    }
+    const maxSpineGap = roundMm(2 * (maxSheetsInAnySig - 1) * paperThickness);
+    const maxFolioW = roundMm(pw * 2 + maxSpineGap);
+    const folioH = ph;
+    const sheetSpec = chooseSheetOrientation(maxFolioW, folioH, opts.sheet);
+
+    const originY = 0;
     const sheets: ImposedSheet[] = [];
 
     for (let sig = 0; sig < sigCount; sig++) {
@@ -172,7 +187,7 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
       }
 
       for (let i = 0; i < actualSheets; i++) {
-        // Outermost to innermost sheet in this signature:
+        // Outermost (i = 0) to innermost (i = actualSheets - 1) sheet in this signature:
         // Front: [m - 1 - 2*i  |  2*i]
         // Back:  [2*i + 1      |  m - 2 - 2*i]
         const frontLeft = slice[m - 1 - 2 * i]!;
@@ -180,26 +195,47 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
         const backLeft = slice[2 * i + 1]!;
         const backRight = slice[m - 2 - 2 * i]!;
 
+        // Spine wrap creep allowance: outer sheet wraps around `nestedInside` inner folded sheets
+        // (2 * nestedInside paper layers), so adding `2 * nestedInside * caliper` in the spine
+        // keeps every page at 100% width while aligning fore-edges flush after folding.
+        const nestedInside = actualSheets - 1 - i;
+        const spineGap = roundMm(2 * nestedInside * paperThickness);
+        const folioW = roundMm(pw * 2 + spineGap);
+
+        // Top-left aligned on Front (x = 0, y = 0) so only 2 straight cuts are needed
+        // (bottom + right) and the leftover bottom strip stays intact for reuse!
+        // On Back (duplex flip around vertical axis), mirror X to `sheetW - folioW`
+        // so front & back register to 0.0mm.
+        const frontOriginX = 0;
+        const backOriginX = roundMm(sheetSpec.width_mm - folioW);
+        const frontFoldX = roundMm(frontOriginX + pw + spineGap / 2);
+        const backFoldX = roundMm(backOriginX + pw + spineGap / 2);
+        const frontCropBox = { x_mm: frontOriginX, y_mm: originY, width_mm: folioW, height_mm: folioH };
+        const backCropBox = { x_mm: backOriginX, y_mm: originY, width_mm: folioW, height_mm: folioH };
+
         const fmtP = (p: { pageNum: number }) => (p.pageNum > 0 ? `p.${p.pageNum}` : "blank");
         const sigTag = sigCount > 1 ? `Sig ${sig + 1}/${sigCount} · ` : "";
+        const spineTag = spineGap > 0 ? ` · +${spineGap.toFixed(2)}mm spine` : "";
 
         sheets.push({
-          sheet_label: `${sigTag}Sheet ${i + 1}/${actualSheets} Front (${fmtP(frontLeft)} | ${fmtP(frontRight)})`,
+          sheet_label: `${sigTag}Sheet ${i + 1}/${actualSheets} Front (${fmtP(frontLeft)} | ${fmtP(frontRight)})${spineTag}`,
           fold_x_mm: frontFoldX,
+          spine_gap_mm: spineGap,
           crop_box: frontCropBox,
           slots: [
             { x_mm: frontOriginX, y_mm: originY, width_mm: pw, height_mm: ph, page_num: frontLeft.pageNum, page: frontLeft.cell },
-            { x_mm: frontOriginX + pw, y_mm: originY, width_mm: pw, height_mm: ph, page_num: frontRight.pageNum, page: frontRight.cell },
+            { x_mm: roundMm(frontOriginX + pw + spineGap), y_mm: originY, width_mm: pw, height_mm: ph, page_num: frontRight.pageNum, page: frontRight.cell },
           ],
         });
 
         sheets.push({
-          sheet_label: `${sigTag}Sheet ${i + 1}/${actualSheets} Back (${fmtP(backLeft)} | ${fmtP(backRight)})`,
+          sheet_label: `${sigTag}Sheet ${i + 1}/${actualSheets} Back (${fmtP(backLeft)} | ${fmtP(backRight)})${spineTag}`,
           fold_x_mm: backFoldX,
+          spine_gap_mm: spineGap,
           crop_box: backCropBox,
           slots: [
             { x_mm: backOriginX, y_mm: originY, width_mm: pw, height_mm: ph, page_num: backLeft.pageNum, page: backLeft.cell },
-            { x_mm: backOriginX + pw, y_mm: originY, width_mm: pw, height_mm: ph, page_num: backRight.pageNum, page: backRight.cell },
+            { x_mm: roundMm(backOriginX + pw + spineGap), y_mm: originY, width_mm: pw, height_mm: ph, page_num: backRight.pageNum, page: backRight.cell },
           ],
         });
       }
@@ -215,6 +251,9 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
         orientation: sheetSpec.orientation,
         duplex_flip: sheetSpec.duplex_flip,
         crop_marks: opts.crop_marks,
+        fold_line: foldLine,
+        paper_thickness_mm: paperThickness,
+        max_spine_gap_mm: maxSpineGap,
         total_logical_pages: totalPages,
         signature_count: sigCount,
         sheets,
@@ -300,6 +339,7 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
     sheets.push({
       sheet_label: `Sheet ${s + 1}/${physicalSheetCount} Front (Loose-leaf ${fit.cols}×${fit.rows})`,
       fold_x_mm: null,
+      spine_gap_mm: 0,
       crop_box: { x_mm: frontOriginX, y_mm: originY, width_mm: gridW, height_mm: gridH },
       slots: frontSlots,
     });
@@ -307,6 +347,7 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
       sheets.push({
         sheet_label: `Sheet ${s + 1}/${physicalSheetCount} Back (Loose-leaf ${fit.cols}×${fit.rows})`,
         fold_x_mm: null,
+        spine_gap_mm: 0,
         crop_box: { x_mm: backOriginX, y_mm: originY, width_mm: gridW, height_mm: gridH },
         slots: backSlots,
       });
@@ -323,6 +364,9 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
       orientation: useLandscape ? "landscape" : "portrait",
       duplex_flip: useLandscape ? "short-edge" : "long-edge",
       crop_marks: opts.crop_marks,
+      fold_line: "none",
+      paper_thickness_mm: 0,
+      max_spine_gap_mm: 0,
       total_logical_pages: pages.length,
       signature_count: 0,
       sheets,
