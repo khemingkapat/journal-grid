@@ -269,10 +269,15 @@ const BLOCK_SNIPPETS: Array<{ label: string; title: string; snippet: string }> =
   },
 ];
 
+// Typst cannot use variable fonts, so each weight and style needs its own static file.
 const fontUrls = [
-  new URL("fonts/InterVariable.ttf", window.location.href).href,
-  new URL("fonts/InterVariable-Italic.ttf", window.location.href).href,
-];
+  "Inter-Regular.ttf",
+  "Inter-Bold.ttf",
+  "Inter-Italic.ttf",
+  "Inter-BoldItalic.ttf",
+  "NotoSansThai-Regular.ttf",
+  "NotoSansThai-Bold.ttf",
+].map(file => new URL(`fonts/${file}`, window.location.href).href);
 
 const presetSelect = document.getElementById("preset-select") as HTMLSelectElement;
 const resetBtn = document.getElementById("reset-btn") as HTMLButtonElement;

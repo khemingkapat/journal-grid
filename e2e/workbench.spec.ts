@@ -145,6 +145,48 @@ test("shared design is selected in the preset menu and restored by Reset", async
 });
 
 /**
+ * Renders one line of text and returns the outline of each distinct glyph drawn.
+ *
+ * @param page The browser tab containing the workbench.
+ * @param text The text to print, which also names the page.
+ * @param weight The font_weight to print it in.
+ */
+async function glyphShapes(page: Page, text: string, weight: string) {
+  const name = `${text} ${weight}`;
+  await edit(
+    page,
+    journal
+      .replace("name: Notes", `name: "${name}"`)
+      .replace("{text: Hello}", `{texts: [{text: "${text}", font_weight: ${weight}}]}`),
+  );
+  await expect(page.locator(".page-label")).toContainText(name);
+  await expect(page.locator("#status-pill")).toContainText("Ready");
+  return page
+    .locator("#svg-container")
+    .evaluate(el => [...new Set([...el.querySelectorAll("symbol path, defs path")].map(p => p.getAttribute("d")))]);
+}
+
+/** Checks that bold text is drawn with different letter shapes than regular text. */
+test("font_weight bold changes the printed letters", async ({ page }) => {
+  await showNotes(page);
+  const regular = await glyphShapes(page, "abc", "regular");
+  const bold = await glyphShapes(page, "abc", "bold");
+  expect(regular).toHaveLength(3);
+  expect(bold).toHaveLength(3);
+  expect(bold).not.toEqual(regular);
+});
+
+/** Checks that Thai letters are drawn, not replaced by one missing-glyph box. */
+test("Thai text prints real letters in regular and bold", async ({ page }) => {
+  await showNotes(page);
+  const regular = await glyphShapes(page, "กขค", "regular");
+  const bold = await glyphShapes(page, "กขค", "bold");
+  expect(regular).toHaveLength(3);
+  expect(bold).toHaveLength(3);
+  expect(bold).not.toEqual(regular);
+});
+
+/**
  * Checks that a CORS/network-blocked YAML .ics link surfaces an explicit error
  * and resolves cleanly when the user uploads the .ics file directly on that pill.
  */
