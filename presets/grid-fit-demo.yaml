@@ -251,4 +251,4 @@ pages:
                     factor: "{{ factor }}"
                     factor_label: "{{ factor_label }}"
                     caliper_mm: "{{ vars.caliper_mm }}"
-                    x_align: "{{ if(c == 0, 1, 0) }}"
+                    x_align: 0
