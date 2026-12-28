@@ -2,7 +2,7 @@
 // Renders the entire journal from 3 primitives: Cell, Table, TextItem.
 
 #let make-theme(t) = (
-  font: t.font_family,
+  font: (t.font_family, "Noto Sans Thai"), // Thai letters fall back to the second font
   ink: rgb(t.ink),
   muted: rgb(t.muted),
   accent: rgb(t.accent),
