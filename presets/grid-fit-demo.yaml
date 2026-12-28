@@ -236,19 +236,44 @@ pages:
               margin:
                 top: 3mm
               table:
-                rows: 4
-                columns: 2
-                cell:
-                  let:
-                    s_num: "{{ base_sheet + r * 2 + c + 1 }}"
-                    in_range: "{{ s_num <= vars.sheets }}"
-                    k_val: "{{ max(0, vars.sheets - s_num) }}"
-                  use: mini_folio
-                  with:
-                    sheet_num: "{{ if(in_range, s_num, vars.sheets) }}"
-                    total_sheets: "{{ vars.sheets }}"
-                    k: "{{ k_val }}"
-                    factor: "{{ factor }}"
-                    factor_label: "{{ factor_label }}"
-                    caliper_mm: "{{ vars.caliper_mm }}"
-                    x_align: 0
+                rows:
+                  - repeat: 4
+                    height: 66mm
+                    let:
+                      s_left: "{{ base_sheet + i * 2 + 1 }}"
+                      s_right: "{{ base_sheet + i * 2 + 2 }}"
+                      k_left: "{{ max(0, vars.sheets - s_left) }}"
+                      k_right: "{{ max(0, vars.sheets - s_right) }}"
+                      gap_left: "{{ floor(factor * k_left * vars.caliper_mm * 1000 + 0.5) / 1000 }}"
+                      gap_right: "{{ floor(factor * k_right * vars.caliper_mm * 1000 + 0.5) / 1000 }}"
+                    table:
+                      width: "{{ (188 + gap_left + gap_right) + 'mm' }}"
+                      height: 66mm
+                      x_align: 0
+                      rows:
+                        - height: 1fr
+                      columns:
+                        left_folio:
+                          width: "{{ (94 + gap_left) + 'mm' }}"
+                          children:
+                            - use: mini_folio
+                              with:
+                                sheet_num: "{{ min(s_left, vars.sheets) }}"
+                                total_sheets: "{{ vars.sheets }}"
+                                k: "{{ k_left }}"
+                                factor: "{{ factor }}"
+                                factor_label: "{{ factor_label }}"
+                                caliper_mm: "{{ vars.caliper_mm }}"
+                                x_align: 0
+                        right_folio:
+                          width: "{{ (94 + gap_right) + 'mm' }}"
+                          children:
+                            - use: mini_folio
+                              with:
+                                sheet_num: "{{ min(s_right, vars.sheets) }}"
+                                total_sheets: "{{ vars.sheets }}"
+                                k: "{{ k_right }}"
+                                factor: "{{ factor }}"
+                                factor_label: "{{ factor_label }}"
+                                caliper_mm: "{{ vars.caliper_mm }}"
+                                x_align: 0
