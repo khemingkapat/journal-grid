@@ -1,27 +1,62 @@
-# Grid Pattern Fit Showcase (v2 Parameterized Table Engine)
-# Demonstrates a deliberately non-divisible cell across:
-#   Columns: tile (default) | snap (whole units only) | center (symmetric slivers)
-#   Rows:    square (4mm)   | dot (4mm)               | lined (6mm custom spacing)
+# Print & Creep Calibration Sheet (2 A4 sheets · 2 factors · 8 mini-sheets each)
+# Print in Digital mode at 100% Actual Size (single-sided, 2 A4 sheets total):
+#   - Sheet 1: factor 3.14x (pi · hand-folded default)
+#   - Sheet 2: factor 2.50x (medium crease)
+# Cut the 8 mini-folios per A4 sheet, stack S1 (outermost) -> S8 (innermost), fold on the dashed
+# center line, and staple with any desk stapler. Every mini-page also tests grid fit, spacing,
+# line thickness, typography, and real components at 100% print scale!
 
 vars:
-  fits: ["tile", "snap", "center"]
-  fit_labels: ["tile (default · raw clip)", "snap (whole units)", "center (symmetric)"]
-  patterns: ["square", "dot", "lined"]
-  pattern_labels: ["square · 4mm", "dot · 4mm", "lined · 6mm"]
-  spacings: [4, 4, 6]
+  sheets: 8          # Mini-sheets per booklet (8 fit on 1 A4 sheet; try 16 for 2 A4 sheets/factor)
+  caliper_mm: 0.10   # Paper thickness: 0.09 (70gsm) | 0.10 (80gsm) | 0.12 (100gsm) | 0.15 (120gsm)
+  factors: [3.14159, 2.5]
+  factor_labels: ["3.14x (pi · hand-folded)", "2.50x (medium crease)"]
+
+  # Demo specs cycled across the 8 mini-sheets (16 half-pages)
+  left_titles:
+    - "S1 · Print Log"
+    - "square 3.55 · tile"
+    - "square 3.55 · center"
+    - "square 5.0 · center"
+    - "dot 4.0 · center"
+    - "lined 5.0 · center"
+    - "Stroke Weights"
+    - "Checkboxes"
+  right_titles:
+    - "S1 · How to Test"
+    - "square 3.55 · snap"
+    - "square 4.0 · center"
+    - "dot 3.55 · center"
+    - "dot 5.0 · center"
+    - "lined 7.0 · center"
+    - "Type & Swatches"
+    - "Weekend Contrast"
+  left_patterns:  ["blank", "square", "square", "square", "dot",    "lined",  "blank", "blank"]
+  left_fits:      ["center", "tile",  "center", "center", "center", "center", "center", "center"]
+  left_spacings:  [3.55,    3.55,     3.55,     5,        4,        5,        3.55,    3.55]
+  right_patterns: ["blank", "square", "square", "dot",    "dot",    "lined",  "blank", "blank"]
+  right_fits:     ["center", "snap",  "center", "center", "center", "center", "center", "center"]
+  right_spacings: [3.55,    3.55,     4,        3.55,     5,        7,        3.55,    3.55]
 
 calendar:
   year: 2027
   week_start: monday
 
 paper:
-  preset: a5
+  preset: custom
+  width_mm: 210
+  height_mm: 297
+  margins_mm:
+    top: 6
+    bottom: 6
+    inner: 4
+    outer: 4
   page_mode: single
 
 grid:
   style: square
-  spacing_mm: 4
-  pattern_fit: tile
+  spacing_mm: 3.55
+  pattern_fit: center
 
 theme:
   accent: "#B84A39"
@@ -32,48 +67,188 @@ goodnotes:
   hyperlinks: false
   bookmarks: true
 
-pages:
-  - name: "Grid Pattern Fit Comparison"
-    page:
+components:
+  mini_folio:
+    params:
+      sheet_num: required
+      total_sheets: required
+      k: required
+      factor: required
+      factor_label: required
+      caliper_mm: required
+      x_align: 0.5
+    let:
+      gap: "{{ floor(params.factor * params.k * params.caliper_mm * 1000 + 0.5) / 1000 }}"
+      half_w: "{{ 47 + gap / 2 }}"
+      slot: "{{ (params.sheet_num - 1) % 8 }}"
+      is_cover: "{{ slot == 0 }}"
+      is_strokes: "{{ slot == 6 }}"
+      is_comps: "{{ slot == 7 }}"
+    table:
+      width: "{{ (94 + gap) + 'mm' }}"
+      height: 66mm
+      x_align: "{{ params.x_align }}"
+      y_align: 0.5
+      border: thin
       rows:
-        - use: std.page_header
-          with:
-            title: "Grid Pattern Fit Showcase"
-            right_text: "Non-divisible cells · honest spacing_mm"
-        - height: 6mm
-          margin:
-            top: 2mm
-          table:
-            rows: 1
-            columns: 3
-            cell:
-              margin:
-                x: 1.5mm
-              text: "{{ vars.fit_labels[c] }}"
-              x_align: 0.5
-              y_align: 0.5
-              font_size: 6.5
-              font_weight: bold
-              text_color: ink
         - height: 1fr
-          margin:
-            top: 1mm
+      columns:
+        left_half:
+          width: "{{ half_w + 'mm' }}"
+          border:
+            right:
+              style: dashed
+              weight: 0.7pt
+              color: accent
           table:
-            rows: 3
-            columns: 3
-            cell:
-              margin: 1.5mm
-              table:
-                rows:
-                  - height: 4.5mm
-                    text: "{{ vars.pattern_labels[r] }}"
+            margin:
+              top: 2.5mm
+              bottom: 2.5mm
+              left: 2.5mm
+              right: "{{ (2.5 + gap / 2) + 'mm' }}"
+            rows:
+              - height: 4.5mm
+                border:
+                  bottom: thin
+                texts:
+                  - text: "{{ vars.left_titles[slot] }}"
                     x_align: 0
-                    y_align: 0.5
-                    font_size: 5.8
+                    y_align: 0.6
+                    font_size: 5
                     font_weight: bold
+                  - text: "S{{ params.sheet_num }}/{{ params.total_sheets }} · k={{ params.k }}"
+                    x_align: 1
+                    y_align: 0.6
+                    font_size: 4.6
                     text_color: muted
-                  - height: 1fr
-                    pattern: "{{ vars.patterns[r] }}"
-                    pattern_fit: "{{ vars.fits[c] }}"
-                    spacing_mm: "{{ vars.spacings[r] }}"
-                    border: thin
+              - height: 1fr
+                margin:
+                  top: 1.2mm
+                pattern: "{{ vars.left_patterns[slot] }}"
+                pattern_fit: "{{ vars.left_fits[slot] }}"
+                spacing_mm: "{{ vars.left_spacings[slot] }}"
+                border: "{{ if(vars.left_patterns[slot] != 'blank', 'thin', 'none') }}"
+                texts:
+                  - text: "{{ if(is_cover, 'Paper / GSM: ____________', if(is_strokes, '0.25pt hairline · 5.0pt muted', if(is_comps, 'Checkboxes & writing lines:', ''))) }}"
+                    x_align: 0
+                    y_align: 0.12
+                    font_size: 5
+                    text_color: muted
+                  - text: "{{ if(is_cover, 'Factor: ' + params.factor_label, if(is_strokes, '0.35pt thin · 6.0pt ink', if(is_comps, '[ ] Task line 1 (3.55mm scale)', ''))) }}"
+                    x_align: 0
+                    y_align: 0.34
+                    font_size: 5.5
+                  - text: "{{ if(is_cover, 'Spine gap: +' + gap + 'mm', if(is_strokes, '0.40pt dashed · 7.0pt bold', if(is_comps, '[ ] Task line 2 (bold sample)', ''))) }}"
+                    x_align: 0
+                    y_align: 0.56
+                    font_size: 6
+                    font_weight: bold
+                  - text: "{{ if(is_cover, 'Fore-edge: [ ] flush [ ] creep', if(is_strokes, '0.90pt thick · 8.5pt accent', if(is_comps, '[ ] Task line 3 (accent)', ''))) }}"
+                    x_align: 0
+                    y_align: 0.78
+                    font_size: 5.5
+                    text_color: "{{ if(is_strokes || is_comps, theme.accent, theme.ink) }}"
+        right_half:
+          width: "{{ half_w + 'mm' }}"
+          border:
+            left: none
+          table:
+            margin:
+              top: 2.5mm
+              bottom: 2.5mm
+              left: "{{ (2.5 + gap / 2) + 'mm' }}"
+              right: 2.5mm
+            rows:
+              - height: 4.5mm
+                border:
+                  bottom: thin
+                texts:
+                  - text: "{{ vars.right_titles[slot] }}"
+                    x_align: 0
+                    y_align: 0.6
+                    font_size: 5
+                    font_weight: bold
+                  - text: "+{{ gap }}mm"
+                    x_align: 1
+                    y_align: 0.6
+                    font_size: 4.6
+                    text_color: accent
+              - height: 1fr
+                margin:
+                  top: 1.2mm
+                pattern: "{{ vars.right_patterns[slot] }}"
+                pattern_fit: "{{ vars.right_fits[slot] }}"
+                spacing_mm: "{{ vars.right_spacings[slot] }}"
+                border: "{{ if(vars.right_patterns[slot] != 'blank', 'thin', 'none') }}"
+                texts:
+                  - text: "{{ if(is_cover, '1. Cut 8 mini-folios on thin boxes', if(is_strokes, '5.0pt muted caption sample', if(is_comps, 'Weekend tint & contrast check:', ''))) }}"
+                    x_align: 0
+                    y_align: 0.14
+                    font_size: 5
+                    text_color: "{{ if(is_strokes || is_comps, theme.muted, theme.ink) }}"
+                  - text: "{{ if(is_cover, '2. Stack S1 (outer) -> S' + params.total_sheets + ' (inner)', if(is_strokes, '6.5pt regular ink sample', if(is_comps, 'MON  4  Regular weekday ink', ''))) }}"
+                    x_align: 0
+                    y_align: 0.38
+                    font_size: 5.5
+                  - text: "{{ if(is_cover, '3. Fold on red dashed center line', if(is_strokes, '8.5pt bold accent sample', if(is_comps, 'SAT  9  Saturday accent color', ''))) }}"
+                    x_align: 0
+                    y_align: 0.62
+                    font_size: 6
+                    font_weight: bold
+                    text_color: "{{ if(is_strokes, theme.accent, if(is_comps, theme.saturday_accent, theme.ink)) }}"
+                  - text: "{{ if(is_cover, '4. Staple spine & check fore-edge!', if(is_strokes, '10pt bold saturday sample', if(is_comps, 'SUN 10  Sunday accent color', ''))) }}"
+                    x_align: 0
+                    y_align: 0.86
+                    font_size: 5.5
+                    font_weight: bold
+                    text_color: "{{ if(is_strokes, theme.saturday_accent, if(is_comps, theme.accent, theme.ink)) }}"
+
+pages:
+  - repeat: "{{ 2 }}"
+    let:
+      f_idx: "{{ i }}"
+      factor: "{{ vars.factors[f_idx] }}"
+      factor_label: "{{ vars.factor_labels[f_idx] }}"
+      a4_pages: "{{ ceil(vars.sheets / 8) }}"
+    items:
+      - repeat: "{{ a4_pages }}"
+        let:
+          p_idx: "{{ i }}"
+          base_sheet: "{{ p_idx * 8 }}"
+        name: "Creep Test · {{ factor_label }} (A4 {{ p_idx + 1 }}/{{ a4_pages }})"
+        page:
+          rows:
+            - height: 6mm
+              border:
+                bottom: thin
+              texts:
+                - text: "Print & Creep Test · {{ factor_label }} · caliper {{ vars.caliper_mm }}mm · {{ vars.sheets }} sheets"
+                  x_align: 0
+                  y_align: 0.6
+                  font_size: 6.5
+                  font_weight: bold
+                - text: "Print Digital 100% Actual Size · A4 {{ p_idx + 1 }}/{{ a4_pages }}"
+                  x_align: 1
+                  y_align: 0.6
+                  font_size: 5.5
+                  text_color: muted
+            - height: 264mm
+              margin:
+                top: 3mm
+              table:
+                rows: 4
+                columns: 2
+                cell:
+                  let:
+                    s_num: "{{ base_sheet + r * 2 + c + 1 }}"
+                    in_range: "{{ s_num <= vars.sheets }}"
+                    k_val: "{{ max(0, vars.sheets - s_num) }}"
+                  use: mini_folio
+                  with:
+                    sheet_num: "{{ if(in_range, s_num, vars.sheets) }}"
+                    total_sheets: "{{ vars.sheets }}"
+                    k: "{{ k_val }}"
+                    factor: "{{ factor }}"
+                    factor_label: "{{ factor_label }}"
+                    caliper_mm: "{{ vars.caliper_mm }}"
+                    x_align: "{{ if(c == 0, 1, 0) }}"
