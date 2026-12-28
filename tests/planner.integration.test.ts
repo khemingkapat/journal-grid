@@ -709,10 +709,10 @@ test("imposeJournalPlan applies outer spine-wrap creep with 0mm duplex registrat
   const imp = imposed.imposition!;
   assert.equal(imp.fold_line, "dashed");
   assert.equal(imp.paper_thickness_mm, 0.1);
-  assert.equal(imp.max_spine_gap_mm, 0.6);
+  assert.equal(imp.max_spine_gap_mm, 0.942);
 
-  // 4 sheets = 8 sides; outermost (k=3) -> 0.6mm, k=2 -> 0.4mm, k=1 -> 0.2mm, innermost (k=0) -> 0mm
-  const expectedGaps = [0.6, 0.6, 0.4, 0.4, 0.2, 0.2, 0, 0];
+  // 4 sheets = 8 sides; π * k * 0.10mm -> k=3: 0.942, k=2: 0.628, k=1: 0.314, k=0: 0
+  const expectedGaps = [0.942, 0.942, 0.628, 0.628, 0.314, 0.314, 0, 0];
   assert.deepEqual(
     imp.sheets.map((s) => s.spine_gap_mm),
     expectedGaps,
@@ -765,7 +765,7 @@ test("imposeJournalPlan applies outer spine-wrap creep with 0mm duplex registrat
         sheet: "a4",
         sheets_per_signature: 4,
         crop_marks: true,
-        paper_thickness_mm: 0.25, // 2 * 3 * 0.25 = 1.5mm -> 297.5mm > 297mm
+        paper_thickness_mm: 0.15, // π * 3 * 0.15 = 1.414mm -> 297.414mm > 297mm
       }),
     /larger than A4/i,
   );

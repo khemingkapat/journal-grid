@@ -168,7 +168,7 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
       const actualSheets = Math.max(1, Math.ceil(sliceLen / 4));
       if (actualSheets > maxSheetsInAnySig) maxSheetsInAnySig = actualSheets;
     }
-    const maxSpineGap = roundMm(2 * (maxSheetsInAnySig - 1) * paperThickness);
+    const maxSpineGap = roundMm(Math.PI * (maxSheetsInAnySig - 1) * paperThickness);
     const maxFolioW = roundMm(pw * 2 + maxSpineGap);
     const folioH = ph;
     const sheetSpec = chooseSheetOrientation(maxFolioW, folioH, opts.sheet);
@@ -196,10 +196,10 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
         const backRight = slice[m - 2 - 2 * i]!;
 
         // Spine wrap creep allowance: outer sheet wraps around `nestedInside` inner folded sheets
-        // (2 * nestedInside paper layers), so adding `2 * nestedInside * caliper` in the spine
-        // keeps every page at 100% width while aligning fore-edges flush after folding.
+        // in a 180° semicircular arc of radius `nestedInside * caliper`, requiring `π * nestedInside * caliper`
+        // extra spine width so every page keeps 100% width while fore-edges align flush after folding.
         const nestedInside = actualSheets - 1 - i;
-        const spineGap = roundMm(2 * nestedInside * paperThickness);
+        const spineGap = roundMm(Math.PI * nestedInside * paperThickness);
         const folioW = roundMm(pw * 2 + spineGap);
 
         // Top-left aligned on Front (x = 0, y = 0) so only 2 straight cuts are needed
