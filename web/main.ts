@@ -7,6 +7,7 @@ import { basicSetup } from "codemirror";
 import { parse as parseYaml, parseDocument } from "yaml";
 import { parseIcsEvents } from "../src/ics.js";
 import {
+  flattenLogicalPages,
   imposeJournalPlan,
   type FoldLineStyle,
   type PrintMode,
@@ -821,7 +822,7 @@ function getPrintOptions(): PrintOptions {
 function updatePrintGuide(samplePlan: JournalPlan | null): void {
   const fullOrSample = lastFullPlan ?? samplePlan;
   if (fullOrSample) {
-    const maxSheets = Math.max(1, Math.ceil(fullOrSample.pages.length / 4));
+    const maxSheets = Math.max(1, Math.ceil(flattenLogicalPages(fullOrSample).length / 4));
     printSigSheetsInput.max = String(maxSheets);
     printSigRow.title = `Sheets per sewn signature / booklet (0 = all ${maxSheets} sheets in 1 booklet, max ${maxSheets})`;
   }
