@@ -21,6 +21,7 @@ export interface ConfigSummary {
   start_date: string;
   end_date: string;
   total_pages: number;
+  folded_sheets: number;
   sample_page_names: string[];
   warning_count: number;
   warnings: string[];
@@ -120,6 +121,7 @@ export function validateYamlConfig(yamlText: string): ValidationResult {
         start_date: plan.meta.start_date,
         end_date: plan.meta.end_date,
         total_pages: totalPages,
+        folded_sheets: Math.ceil(totalPages / 4),
         sample_page_names: samplePageNames,
         warning_count: allWarnings.length,
         warnings: uniqueWarnings,
@@ -167,7 +169,7 @@ const MCP_TOOLS = [
   {
     name: "get_preset",
     description:
-      "Fetch a working starter JournalGrid v2 YAML preset ('weekly-slim', 'hobonichi-5year', or 'grid-fit-demo') to adapt instead of writing YAML from scratch.",
+      "Fetch a working starter JournalGrid v2 YAML preset ('weekly-slim', 'hobonichi-5year', or 'grid-fit-demo' for the 2-sheet A4 Print & Creep calibration test) to adapt instead of writing YAML from scratch.",
     inputSchema: {
       type: "object",
       properties: {

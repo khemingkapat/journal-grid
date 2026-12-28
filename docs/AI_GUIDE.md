@@ -246,3 +246,12 @@ pages:
 - **Colors:** 6-digit hex (`"#B84A39"`) or theme tokens (`ink`, `muted`, `accent`, `saturday_accent`, `grid_line`, `rule_line`, `surface`, `weekend_tint`). `.ics` `bg_color` must be pastel and cannot match `ink`, `accent`, or `saturday_accent`.
 - **Grid remainder warnings:** Check `plan.warnings[]` — if a patterned cell reports a `grid_remainder`, either size its tracks in multiples of `grid.spacing_mm` or set `pattern_fit: center` or `pattern_fit: snap`.
 - **Always use multi-line block YAML** for readability.
+
+---
+
+## 7. Printing, Sewn Signatures & Calibration (Outside YAML)
+Print imposition is configured at export time in the workbench **Outputs & Print** panel (or CLI flags), **never** inside YAML:
+- **Modes:** `Digital (GoodNotes)` · `Sewn Signatures` (folded booklets, 4–16 sheets/sig or 1 full booklet) · `Loose-leaf (Cut)`.
+- **Outer Spine-Wrap Creep (`Paper (Creep)`):** In `Sewn Signatures` mode, selecting paper weight (`70–120 gsm`) adds `π × k × caliper` extra spine width to outer sheets so every page keeps 100% width and nested fore-edges line up flush without burying margins into the spine.
+- **Fold guide:** `Inside ticks` (default — survives 2-cut trimming), `Full dashed line`, `Outside ticks`, or `None`.
+- **Personal Print & Creep Test:** Before printing a full journal, recommend the `grid-fit-demo` preset (2 A4 sheets total, printed in Digital mode at 100% Actual Size) to test `3.14× (π)` vs `2.50×` creep, grid spacing/fit, line weights, and typography on the user's real printer and paper. You can also adapt its `vars.sheets`, `vars.caliper_mm`, and `vars.factors` for custom paper weights or thicker booklets.
