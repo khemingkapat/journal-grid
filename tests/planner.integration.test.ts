@@ -681,3 +681,119 @@ test("imposeJournalPlan aligns spreads on even/odd facing pages and supports loo
   const pdfPages = compilePlanToPdf(loose, "impose-loose-a4-v2");
   assert.equal(pdfPages, 2);
 });
+
+/** Checks outer spine-wrap creep progression, exact duplex mirror registration, and fold-line modes. */
+test("imposeJournalPlan applies outer spine-wrap creep with 0mm duplex registration and compiles all fold-line modes", () => {
+  const cfg = resolveConfig({
+    calendar: { year: 2027, start_date: "2027-01-01", end_date: "2027-01-31" },
+    paper: { preset: "slim-tall", page_mode: "single" },
+    pages: [
+      {
+        repeat: 16,
+        name: "Page {{ i + 1 }}",
+        page: { text: "P{{ i + 1 }}", x_align: 0.5, y_align: 0.5 },
+      },
+    ],
+  });
+  const plan = buildJournalPlan(cfg);
+
+  const imposed = imposeJournalPlan(plan, {
+    mode: "signatures",
+    sheet: "a4",
+    sheets_per_signature: 4,
+    crop_marks: true,
+    paper_thickness_mm: 0.1,
+    fold_line: "dashed",
+  });
+
+  const imp = imposed.imposition!;
+  assert.equal(imp.fold_line, "dashed");
+  assert.equal(imp.paper_thickness_mm, 0.1);
+  assert.equal(imp.max_spine_gap_mm, 0.942);
+
+  // 4 sheets = 8 sides; π * k * 0.10mm -> k=3: 0.942, k=2: 0.628, k=1: 0.314, k=0: 0
+  const expectedGaps = [0.942, 0.942, 0.628, 0.628, 0.314, 0.314, 0, 0];
+  assert.deepEqual(
+    imp.sheets.map((s) => s.spine_gap_mm),
+    expectedGaps,
+  );
+
+  // Verify each sheet preserves 100% page width (94mm) and registers Front & Back to 0.000mm when flipped
+  for (let i = 0; i < 4; i++) {
+    const front = imp.sheets[i * 2]!;
+    const back = imp.sheets[i * 2 + 1]!;
+    const gap = expectedGaps[i * 2]!;
+    const expectedFolioW = Math.round((188 + gap) * 1000) / 1000;
+
+    assert.equal(front.crop_box!.width_mm, expectedFolioW);
+    assert.equal(back.crop_box!.width_mm, expectedFolioW);
+    assert.equal(front.slots[0]!.width_mm, 94);
+    assert.equal(front.slots[1]!.width_mm, 94);
+    assert.equal(front.slots[0]!.x_mm, 0);
+    assert.equal(front.slots[1]!.x_mm, Math.round((94 + gap) * 1000) / 1000);
+    assert.equal(back.slots[0]!.x_mm, Math.round((210 - expectedFolioW) * 1000) / 1000);
+    assert.equal(back.slots[1]!.x_mm, Math.round((210 - 94) * 1000) / 1000);
+    assert.equal(Math.round((front.fold_x_mm! + back.fold_x_mm!) * 1000) / 1000, 210);
+  }
+
+  // Compile Typst PDFs for all fold_line styles
+  for (const style of ["inside-ticks", "dashed", "outside-ticks", "none"] as const) {
+    const impStyle = imposeJournalPlan(plan, {
+      mode: "signatures",
+      sheet: "a4",
+      sheets_per_signature: 4,
+      crop_marks: true,
+      paper_thickness_mm: 0.1,
+      fold_line: style,
+    });
+    const pdfPages = compilePlanToPdf(impStyle, `impose-creep-${style}`);
+    assert.equal(pdfPages, 8);
+  }
+
+  // Custom creep_factor (e.g. 2.5 for tighter crease) + validation (> 0 finite float)
+  const customFactor = imposeJournalPlan(plan, {
+    mode: "signatures",
+    sheet: "a4",
+    sheets_per_signature: 4,
+    crop_marks: true,
+    paper_thickness_mm: 0.1,
+    creep_factor: 2.5,
+  });
+  assert.equal(customFactor.imposition!.creep_factor, 2.5);
+  assert.equal(customFactor.imposition!.max_spine_gap_mm, 0.75);
+
+  for (const bad of [0, -1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(
+      () =>
+        imposeJournalPlan(plan, {
+          mode: "signatures",
+          sheet: "a4",
+          sheets_per_signature: 4,
+          crop_marks: true,
+          paper_thickness_mm: 0.1,
+          creep_factor: bad,
+        }),
+      /Invalid creep_factor/i,
+    );
+  }
+
+  // Overflow guard: A5 (2 * 148 = 296mm) on A4 landscape (297mm) overflows when spine gap > 1mm
+  const a5Plan = buildJournalPlan(
+    resolveConfig({
+      calendar: { year: 2027, start_date: "2027-01-01", end_date: "2027-01-31" },
+      paper: { preset: "a5", page_mode: "single" },
+      pages: [{ repeat: 16, page: { text: "P{{ i + 1 }}" } }],
+    }),
+  );
+  assert.throws(
+    () =>
+      imposeJournalPlan(a5Plan, {
+        mode: "signatures",
+        sheet: "a4",
+        sheets_per_signature: 4,
+        crop_marks: true,
+        paper_thickness_mm: 0.15, // π * 3 * 0.15 = 1.414mm -> 297.414mm > 297mm
+      }),
+    /larger than A4/i,
+  );
+});

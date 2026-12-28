@@ -8,6 +8,7 @@ import { parse as parseYaml, parseDocument } from "yaml";
 import { parseIcsEvents } from "../src/ics.js";
 import {
   imposeJournalPlan,
+  type FoldLineStyle,
   type PrintMode,
   type PrintOptions,
   type SheetSizeName,
@@ -314,6 +315,12 @@ const printOptsEl = document.getElementById("print-opts") as HTMLDivElement;
 const printSheetSelect = document.getElementById("print-sheet") as HTMLSelectElement;
 const printSigRow = document.getElementById("print-sig-row") as HTMLLabelElement;
 const printSigSheetsSelect = document.getElementById("print-sig-sheets") as HTMLSelectElement;
+const printCreepRow = document.getElementById("print-creep-row") as HTMLLabelElement;
+const printPaperThicknessSelect = document.getElementById("print-paper-thickness") as HTMLSelectElement;
+const printCreepFactorRow = document.getElementById("print-creep-factor-row") as HTMLLabelElement;
+const printCreepFactorInput = document.getElementById("print-creep-factor") as HTMLInputElement;
+const printFoldRow = document.getElementById("print-fold-row") as HTMLLabelElement;
+const printFoldLineSelect = document.getElementById("print-fold-line") as HTMLSelectElement;
 const printCropCheck = document.getElementById("print-crop") as HTMLInputElement;
 const printPreviewImposedCheck = document.getElementById("print-preview-imposed") as HTMLInputElement;
 const printGuideBody = document.getElementById("print-guide-body") as HTMLDivElement;
@@ -795,23 +802,35 @@ function renderIcsList(): void {
 }
 
 function getPrintOptions(): PrintOptions {
+  const thickness = Number(printPaperThicknessSelect.value) || 0;
+  const rawFactor = printCreepFactorInput.value.trim();
+  const parsedFactor = rawFactor === "" ? NaN : Number(rawFactor);
   return {
     mode: printModeSelect.value as PrintMode,
     sheet: printSheetSelect.value as SheetSizeName,
     sheets_per_signature: Number(printSigSheetsSelect.value) || 0,
     crop_marks: printCropCheck.checked,
+    paper_thickness_mm: thickness,
+    creep_factor: thickness > 0 ? parsedFactor : undefined,
+    fold_line: printFoldLineSelect.value as FoldLineStyle,
   };
 }
 
 function updatePrintGuide(samplePlan: JournalPlan | null): void {
   const opts = getPrintOptions();
   const isPrint = opts.mode !== "digital";
+  const isSig = opts.mode === "signatures";
+  const hasCreep = isSig && (opts.paper_thickness_mm ?? 0) > 0;
   printOptsEl.classList.toggle("hidden", !isPrint);
-  printSigRow.classList.toggle("hidden", opts.mode !== "signatures");
+  printSigRow.classList.toggle("hidden", !isSig);
+  printCreepRow.classList.toggle("hidden", !isSig);
+  printCreepFactorRow.classList.toggle("hidden", !hasCreep);
+  printFoldRow.classList.toggle("hidden", !isSig);
   if (!isPrint) return;
 
   let settingSummary = `${opts.sheet.toUpperCase()} · 100% Actual Size (no Fit-to-Page)`;
   let sigInfo = "";
+  let creepNote = "";
   if (samplePlan) {
     try {
       const imp = imposeJournalPlan(samplePlan, opts).imposition;
@@ -820,6 +839,9 @@ function updatePrintGuide(samplePlan: JournalPlan | null): void {
         settingSummary = `<b>${imp.sheet_name.toUpperCase()} ${imp.orientation}</b> · <b>100% Actual Size</b> · Double-sided: <b>${flipLabel}</b>`;
         if (imp.mode === "signatures") {
           sigInfo = ` (${imp.signature_count} sig${imp.signature_count > 1 ? "s" : ""}, ${imp.sheets.length / 2} sheets in preview)`;
+          if (imp.max_spine_gap_mm > 0) {
+            creepNote = ` Outer sheets add up to <b>+${imp.max_spine_gap_mm.toFixed(2)}mm</b> spine wrap so fore-edges line up flush.`;
+          }
         }
       }
     } catch {
@@ -832,9 +854,9 @@ function updatePrintGuide(samplePlan: JournalPlan | null): void {
       <div><strong>Printer settings:</strong> ${settingSummary}${sigInfo}</div>
       <ol>
         <li>Print at <b>100% / Actual Size</b> (never "Fit to page").</li>
-        <li>Keep each signature's sheets stacked in order (check bottom trim labels: <i>Sheet 1, 2, 3…</i>).</li>
-        <li>Fold each signature in half along the top/bottom dashed spine ticks.</li>
-        <li>Sew signatures together (pamphlet stitch for 1 sig, kettle/French link stitch for multiple), then trim at corner crop marks.</li>
+        <li>Cut each sheet along the right &amp; bottom crop marks (2 cuts per sheet).${creepNote}</li>
+        <li>Keep each signature's sheets stacked in order (check bottom labels: <i>Sheet 1, 2, 3…</i>) and fold in half along the spine guide.</li>
+        <li>Sew signatures together (pamphlet stitch for 1 sig, kettle/French link stitch for multiple).</li>
       </ol>
       <div>Tutorial: <a href="https://www.youtube.com/results?search_query=single+signature+pamphlet+stitch+bookbinding+tutorial" target="_blank" rel="noopener">Pamphlet / Sewn Signatures</a> · <a href="https://en.wikipedia.org/wiki/Section_(bookbinding)" target="_blank" rel="noopener">Bookbinding Signatures</a></div>
     `;
@@ -1273,6 +1295,10 @@ for (const item of BLOCK_SNIPPETS) {
 
 function loadPreset(key: string): void {
   const doc = PRESETS[key] ?? fullPresetYaml;
+  // Print & Creep Test (A4) is already laid out directly on A4 sheets, so don't double-impose it.
+  if (key === "grid-fit" && printModeSelect.value !== "digital") {
+    printModeSelect.value = "digital";
+  }
   editor.dispatch({
     changes: { from: 0, to: editor.state.doc.length, insert: doc },
   });
@@ -1323,6 +1349,9 @@ for (const el of [
   printModeSelect,
   printSheetSelect,
   printSigSheetsSelect,
+  printPaperThicknessSelect,
+  printCreepFactorInput,
+  printFoldLineSelect,
   printCropCheck,
   printPreviewImposedCheck,
 ]) {

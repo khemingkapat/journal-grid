@@ -353,11 +353,13 @@
       place(top + left, dx: x - off - len, dy: y, line(length: len, stroke: st))
       place(top + left, dx: x, dy: y - off - len, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
     } else {
-      place(top + left, dx: x, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 3.5mm), stroke: st))
+      place(top + left, dx: x, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
     }
     if has-bottom {
       place(top + left, dx: x - off - len, dy: y + h, line(length: len, stroke: st))
       place(top + left, dx: x, dy: y + h + off, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
+    } else {
+      place(top + left, dx: x, dy: sh - 4mm, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
     }
   }
   if has-right {
@@ -365,11 +367,13 @@
       place(top + left, dx: x + w + off, dy: y, line(length: len, stroke: st))
       place(top + left, dx: x + w, dy: y - off - len, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
     } else {
-      place(top + left, dx: x + w, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 3.5mm), stroke: st))
+      place(top + left, dx: x + w, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
     }
     if has-bottom {
       place(top + left, dx: x + w + off, dy: y + h, line(length: len, stroke: st))
       place(top + left, dx: x + w, dy: y + h + off, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
+    } else {
+      place(top + left, dx: x + w, dy: sh - 4mm, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
     }
   }
   if has-bottom and not has-left {
@@ -404,19 +408,31 @@
           let cb = sheet.crop_box
           draw-crop-marks(cb.x_mm * 1mm, cb.y_mm * 1mm, cb.width_mm * 1mm, cb.height_mm * 1mm, sw, sh, th)
         }
-        if sheet.fold_x_mm != none and sheet.crop_box != none {
+        let fold-mode = imp.at("fold_line", default: "inside-ticks")
+        if sheet.fold_x_mm != none and sheet.crop_box != none and fold-mode != "none" {
           let fx = sheet.fold_x_mm * 1mm
           let cy = sheet.crop_box.y_mm * 1mm
           let ch = sheet.crop_box.height_mm * 1mm
           let fold-st = (paint: th.muted, thickness: 0.35pt, dash: "dashed")
-          // Spine fold ticks: top tick (inside margin if flush) + bottom tick in trim margin
-          if cy > 2mm {
-            place(top + left, dx: fx, dy: cy - 6mm, line(start: (0pt, 0pt), end: (0pt, 4.5mm), stroke: fold-st))
-          } else {
-            place(top + left, dx: fx, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 3.5mm), stroke: fold-st))
-          }
-          if (cy + ch) < (sh - 2mm) {
-            place(top + left, dx: fx, dy: cy + ch + 1.5mm, line(start: (0pt, 0pt), end: (0pt, 5mm), stroke: fold-st))
+          if fold-mode == "inside-ticks" {
+            // Short dashed ticks inside the top & bottom spine margins (survives 2-cut trimming!)
+            let tick-len = 4mm
+            place(top + left, dx: fx, dy: cy, line(start: (0pt, 0pt), end: (0pt, tick-len), stroke: fold-st))
+            place(top + left, dx: fx, dy: cy + ch - tick-len, line(start: (0pt, 0pt), end: (0pt, tick-len), stroke: fold-st))
+          } else if fold-mode == "dashed" {
+            // Full-height light dashed crease guide along the spine
+            let full-st = (paint: th.grid, thickness: 0.35pt, dash: "dashed")
+            place(top + left, dx: fx, dy: cy, line(start: (0pt, 0pt), end: (0pt, ch), stroke: full-st))
+          } else if fold-mode == "outside-ticks" {
+            // Outside-trim spine ticks (top inside if flush, bottom outside in trim margin)
+            if cy > 2mm {
+              place(top + left, dx: fx, dy: cy - 6mm, line(start: (0pt, 0pt), end: (0pt, 4.5mm), stroke: fold-st))
+            } else {
+              place(top + left, dx: fx, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 3.5mm), stroke: fold-st))
+            }
+            if (cy + ch) < (sh - 2mm) {
+              place(top + left, dx: fx, dy: cy + ch + 1.5mm, line(start: (0pt, 0pt), end: (0pt, 5mm), stroke: fold-st))
+            }
           }
         }
         // Subtle sheet label, drawn only when the bottom trim strip is tall enough to hold it.
