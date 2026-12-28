@@ -353,11 +353,13 @@
       place(top + left, dx: x - off - len, dy: y, line(length: len, stroke: st))
       place(top + left, dx: x, dy: y - off - len, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
     } else {
-      place(top + left, dx: x, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 3.5mm), stroke: st))
+      place(top + left, dx: x, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
     }
     if has-bottom {
       place(top + left, dx: x - off - len, dy: y + h, line(length: len, stroke: st))
       place(top + left, dx: x, dy: y + h + off, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
+    } else {
+      place(top + left, dx: x, dy: sh - 4mm, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
     }
   }
   if has-right {
@@ -365,11 +367,13 @@
       place(top + left, dx: x + w + off, dy: y, line(length: len, stroke: st))
       place(top + left, dx: x + w, dy: y - off - len, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
     } else {
-      place(top + left, dx: x + w, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 3.5mm), stroke: st))
+      place(top + left, dx: x + w, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
     }
     if has-bottom {
       place(top + left, dx: x + w + off, dy: y + h, line(length: len, stroke: st))
       place(top + left, dx: x + w, dy: y + h + off, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
+    } else {
+      place(top + left, dx: x + w, dy: sh - 4mm, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
     }
   }
   if has-bottom and not has-left {
