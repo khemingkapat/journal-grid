@@ -261,3 +261,54 @@ test("loose-leaf printing pads an even number of single pages so spreads face ea
     [[1, 0], [2, 4], [5]],
   );
 });
+
+test("imposeJournalPlan supports flexible sheets_per_signature (0..maxSheets, e.g. 20) and rejects invalid values", () => {
+  const plan = buildJournalPlan(
+    resolveConfig({
+      paper: { preset: "custom", width_mm: 110, height_mm: 210, page_mode: "single" },
+      pages: [{ repeat: 157, page: { text: "P{{ i }}" } }],
+    }),
+  );
+
+  // 20 sheets/sig = 80p/sig -> 2 signatures for 157 pages (40 sheets total = 80 sides)
+  const imp20 = imposeJournalPlan(plan, {
+    mode: "signatures",
+    sheet: "a4",
+    sheets_per_signature: 20,
+    crop_marks: true,
+  }).imposition!;
+  assert.equal(imp20.signature_count, 2);
+  assert.equal(imp20.sheets.length, 80);
+
+  // 0 = single booklet (all 40 sheets in 1 signature)
+  const imp0 = imposeJournalPlan(plan, {
+    mode: "signatures",
+    sheet: "a4",
+    sheets_per_signature: 0,
+    crop_marks: true,
+  }).imposition!;
+  assert.equal(imp0.signature_count, 1);
+  assert.equal(imp0.sheets.length, 80);
+
+  // Negative or non-integer throws a clear error
+  assert.throws(
+    () =>
+      imposeJournalPlan(plan, {
+        mode: "signatures",
+        sheet: "a4",
+        sheets_per_signature: -1,
+        crop_marks: true,
+      }),
+    /Invalid sheets_per_signature/,
+  );
+  assert.throws(
+    () =>
+      imposeJournalPlan(plan, {
+        mode: "signatures",
+        sheet: "a4",
+        sheets_per_signature: 4.5,
+        crop_marks: true,
+      }),
+    /Invalid sheets_per_signature/,
+  );
+});
