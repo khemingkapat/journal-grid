@@ -312,6 +312,8 @@ const printSigRow = document.getElementById("print-sig-row") as HTMLLabelElement
 const printSigSheetsSelect = document.getElementById("print-sig-sheets") as HTMLSelectElement;
 const printCreepRow = document.getElementById("print-creep-row") as HTMLLabelElement;
 const printPaperThicknessSelect = document.getElementById("print-paper-thickness") as HTMLSelectElement;
+const printCreepFactorRow = document.getElementById("print-creep-factor-row") as HTMLLabelElement;
+const printCreepFactorInput = document.getElementById("print-creep-factor") as HTMLInputElement;
 const printFoldRow = document.getElementById("print-fold-row") as HTMLLabelElement;
 const printFoldLineSelect = document.getElementById("print-fold-line") as HTMLSelectElement;
 const printCropCheck = document.getElementById("print-crop") as HTMLInputElement;
@@ -795,12 +797,16 @@ function renderIcsList(): void {
 }
 
 function getPrintOptions(): PrintOptions {
+  const thickness = Number(printPaperThicknessSelect.value) || 0;
+  const rawFactor = printCreepFactorInput.value.trim();
+  const parsedFactor = rawFactor === "" ? NaN : Number(rawFactor);
   return {
     mode: printModeSelect.value as PrintMode,
     sheet: printSheetSelect.value as SheetSizeName,
     sheets_per_signature: Number(printSigSheetsSelect.value) || 0,
     crop_marks: printCropCheck.checked,
-    paper_thickness_mm: Number(printPaperThicknessSelect.value) || 0,
+    paper_thickness_mm: thickness,
+    creep_factor: thickness > 0 ? parsedFactor : undefined,
     fold_line: printFoldLineSelect.value as FoldLineStyle,
   };
 }
@@ -809,9 +815,11 @@ function updatePrintGuide(samplePlan: JournalPlan | null): void {
   const opts = getPrintOptions();
   const isPrint = opts.mode !== "digital";
   const isSig = opts.mode === "signatures";
+  const hasCreep = isSig && (opts.paper_thickness_mm ?? 0) > 0;
   printOptsEl.classList.toggle("hidden", !isPrint);
   printSigRow.classList.toggle("hidden", !isSig);
   printCreepRow.classList.toggle("hidden", !isSig);
+  printCreepFactorRow.classList.toggle("hidden", !hasCreep);
   printFoldRow.classList.toggle("hidden", !isSig);
   if (!isPrint) return;
 
@@ -1333,6 +1341,7 @@ for (const el of [
   printSheetSelect,
   printSigSheetsSelect,
   printPaperThicknessSelect,
+  printCreepFactorInput,
   printFoldLineSelect,
   printCropCheck,
   printPreviewImposedCheck,

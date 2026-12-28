@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 import { parseIcsEvents } from "./ics.js";
 import {
+  DEFAULT_CREEP_FACTOR,
   imposeJournalPlan,
   type FoldLineStyle,
   type PrintMode,
@@ -24,6 +25,7 @@ interface CliArgs {
   sheetsPerSig: number;
   cropMarks: boolean;
   paperThicknessMm: number;
+  creepFactor: number;
   foldLine: FoldLineStyle;
 }
 
@@ -38,6 +40,7 @@ function parseArgs(argv: string[]): CliArgs {
   let sheetsPerSig = 4;
   let cropMarks = true;
   let paperThicknessMm = 0;
+  let creepFactor = DEFAULT_CREEP_FACTOR;
   let foldLine: FoldLineStyle = "inside-ticks";
 
   for (let i = 0; i < argv.length; i++) {
@@ -68,6 +71,12 @@ function parseArgs(argv: string[]): CliArgs {
       if (!Number.isFinite(paperThicknessMm) || paperThicknessMm < 0) {
         throw new Error(`Invalid --paper-thickness "${String(paperThicknessMm)}". Expected a non-negative number in mm.`);
       }
+    } else if (arg === "--creep-factor") {
+      const raw = argv[++i];
+      creepFactor = Number(raw);
+      if (!Number.isFinite(creepFactor) || creepFactor <= 0) {
+        throw new Error(`Invalid --creep-factor "${String(raw)}". Expected a positive float (e.g. 3.14 or 2.5).`);
+      }
     } else if (arg === "--fold-line") {
       const f = argv[++i] as FoldLineStyle | undefined;
       if (f === "inside-ticks" || f === "outside-ticks" || f === "dashed" || f === "none") foldLine = f;
@@ -83,6 +92,7 @@ function parseArgs(argv: string[]): CliArgs {
       --sheet <size>          Printer sheet: a4 (default) | a3 | letter
       --sheets-per-sig <n>    Sheets per sewn signature (default: 4 = 16p; 0 = single booklet)
       --paper-thickness <mm>  Single-sheet thickness for outer spine creep (default: 0; e.g. 0.10 for 80gsm)
+      --creep-factor <n>      Creep multiplier > 0 (default: 3.14159 = pi; e.g. 2.5 for tighter crease)
       --fold-line <style>     Spine fold guide: inside-ticks (default) | dashed | outside-ticks | none
       --no-crop-marks         Disable corner crop marks in print modes
       --plan-only             Write resolved plan JSON without compiling PDF
@@ -93,7 +103,7 @@ function parseArgs(argv: string[]): CliArgs {
     }
   }
 
-  return { configPath, outPath, planOnly, pngDir, icsPaths, printMode, sheet, sheetsPerSig, cropMarks, paperThicknessMm, foldLine };
+  return { configPath, outPath, planOnly, pngDir, icsPaths, printMode, sheet, sheetsPerSig, cropMarks, paperThicknessMm, creepFactor, foldLine };
 }
 
 async function main(): Promise<void> {
@@ -147,6 +157,7 @@ async function main(): Promise<void> {
     sheets_per_signature: args.sheetsPerSig,
     crop_marks: args.cropMarks,
     paper_thickness_mm: args.paperThicknessMm,
+    creep_factor: args.creepFactor,
     fold_line: args.foldLine,
   });
 

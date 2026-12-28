@@ -750,6 +750,33 @@ test("imposeJournalPlan applies outer spine-wrap creep with 0mm duplex registrat
     assert.equal(pdfPages, 8);
   }
 
+  // Custom creep_factor (e.g. 2.5 for tighter crease) + validation (> 0 finite float)
+  const customFactor = imposeJournalPlan(plan, {
+    mode: "signatures",
+    sheet: "a4",
+    sheets_per_signature: 4,
+    crop_marks: true,
+    paper_thickness_mm: 0.1,
+    creep_factor: 2.5,
+  });
+  assert.equal(customFactor.imposition!.creep_factor, 2.5);
+  assert.equal(customFactor.imposition!.max_spine_gap_mm, 0.75);
+
+  for (const bad of [0, -1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(
+      () =>
+        imposeJournalPlan(plan, {
+          mode: "signatures",
+          sheet: "a4",
+          sheets_per_signature: 4,
+          crop_marks: true,
+          paper_thickness_mm: 0.1,
+          creep_factor: bad,
+        }),
+      /Invalid creep_factor/i,
+    );
+  }
+
   // Overflow guard: A5 (2 * 148 = 296mm) on A4 landscape (297mm) overflows when spine gap > 1mm
   const a5Plan = buildJournalPlan(
     resolveConfig({

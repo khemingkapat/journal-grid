@@ -5,12 +5,15 @@ export type PrintMode = "digital" | "signatures" | "loose-leaf";
 export type SheetSizeName = "a4" | "a3" | "letter";
 export type FoldLineStyle = "inside-ticks" | "outside-ticks" | "dashed" | "none";
 
+export const DEFAULT_CREEP_FACTOR = Math.PI;
+
 export interface PrintOptions {
   mode: PrintMode;
   sheet: SheetSizeName;
   sheets_per_signature: number; // 0 = all pages in 1 single booklet; typical sewn = 4 (16p)
   crop_marks: boolean;
   paper_thickness_mm?: number; // single-sheet caliper in mm (0 = off; e.g. 0.10 for 80gsm)
+  creep_factor?: number; // spine-wrap multiplier (> 0; default Math.PI for hand-folded, ~2.5 for tighter crease)
   fold_line?: FoldLineStyle; // default: "inside-ticks"
 }
 
@@ -41,6 +44,7 @@ export interface ImpositionPlan {
   crop_marks: boolean;
   fold_line: FoldLineStyle;
   paper_thickness_mm: number;
+  creep_factor: number;
   max_spine_gap_mm: number;
   total_logical_pages: number;
   signature_count: number;
@@ -150,6 +154,12 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
       opts.paper_thickness_mm !== undefined && Number.isFinite(opts.paper_thickness_mm) && opts.paper_thickness_mm > 0
         ? opts.paper_thickness_mm
         : 0;
+    const creepFactor = opts.creep_factor === undefined ? DEFAULT_CREEP_FACTOR : opts.creep_factor;
+    if (typeof creepFactor !== "number" || !Number.isFinite(creepFactor) || creepFactor <= 0) {
+      throw new Error(
+        `Invalid creep_factor ("${String(opts.creep_factor)}"). Expected a positive number (e.g. 3.14 for hand-folded, 2.5 for medium crease).`,
+      );
+    }
     const foldLine: FoldLineStyle = opts.fold_line ?? "inside-ticks";
 
     const totalPages = pages.length;
@@ -168,7 +178,7 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
       const actualSheets = Math.max(1, Math.ceil(sliceLen / 4));
       if (actualSheets > maxSheetsInAnySig) maxSheetsInAnySig = actualSheets;
     }
-    const maxSpineGap = roundMm(Math.PI * (maxSheetsInAnySig - 1) * paperThickness);
+    const maxSpineGap = roundMm(creepFactor * (maxSheetsInAnySig - 1) * paperThickness);
     const maxFolioW = roundMm(pw * 2 + maxSpineGap);
     const folioH = ph;
     const sheetSpec = chooseSheetOrientation(maxFolioW, folioH, opts.sheet);
@@ -196,10 +206,10 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
         const backRight = slice[m - 2 - 2 * i]!;
 
         // Spine wrap creep allowance: outer sheet wraps around `nestedInside` inner folded sheets
-        // in a 180° semicircular arc of radius `nestedInside * caliper`, requiring `π * nestedInside * caliper`
-        // extra spine width so every page keeps 100% width while fore-edges align flush after folding.
+        // (default factor π ≈ 3.14 for a 180° hand-folded semicircular arc; ~2.5 for tighter crease),
+        // keeping every page at 100% width while fore-edges align flush after folding.
         const nestedInside = actualSheets - 1 - i;
-        const spineGap = roundMm(Math.PI * nestedInside * paperThickness);
+        const spineGap = roundMm(creepFactor * nestedInside * paperThickness);
         const folioW = roundMm(pw * 2 + spineGap);
 
         // Top-left aligned on Front (x = 0, y = 0) so only 2 straight cuts are needed
@@ -253,6 +263,7 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
         crop_marks: opts.crop_marks,
         fold_line: foldLine,
         paper_thickness_mm: paperThickness,
+        creep_factor: creepFactor,
         max_spine_gap_mm: maxSpineGap,
         total_logical_pages: totalPages,
         signature_count: sigCount,
@@ -366,6 +377,7 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
       crop_marks: opts.crop_marks,
       fold_line: "none",
       paper_thickness_mm: 0,
+      creep_factor: 0,
       max_spine_gap_mm: 0,
       total_logical_pages: pages.length,
       signature_count: 0,

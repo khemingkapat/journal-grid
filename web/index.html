@@ -171,6 +171,18 @@
                   <option value="0.15">120 gsm (0.15mm)</option>
                 </select>
               </label>
+              <label id="print-creep-factor-row" class="print-row hidden" title="Spine wrap multiplier (> 0; default 3.14 ≈ π for hand-folded, ~2.5 for tighter crease)">
+                <span>Creep factor</span>
+                <input
+                  id="print-creep-factor"
+                  class="select select-sm"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value="3.14"
+                  aria-label="Creep formula factor"
+                />
+              </label>
               <label id="print-fold-row" class="print-row">
                 <span>Fold guide</span>
                 <select id="print-fold-line" class="select select-sm">
