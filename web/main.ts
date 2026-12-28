@@ -1290,6 +1290,10 @@ for (const item of BLOCK_SNIPPETS) {
 
 function loadPreset(key: string): void {
   const doc = PRESETS[key] ?? fullPresetYaml;
+  // Print & Creep Test (A4) is already laid out directly on A4 sheets, so don't double-impose it.
+  if (key === "grid-fit" && printModeSelect.value !== "digital") {
+    printModeSelect.value = "digital";
+  }
   editor.dispatch({
     changes: { from: 0, to: editor.state.doc.length, insert: doc },
   });
