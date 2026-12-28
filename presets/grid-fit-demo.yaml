@@ -232,7 +232,7 @@ pages:
                   y_align: 0.6
                   font_size: 5.5
                   text_color: muted
-            - height: 264mm
+            - height: 267mm
               margin:
                 top: 3mm
               table:
