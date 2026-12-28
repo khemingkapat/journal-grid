@@ -314,7 +314,7 @@ const printModeSelect = document.getElementById("print-mode") as HTMLSelectEleme
 const printOptsEl = document.getElementById("print-opts") as HTMLDivElement;
 const printSheetSelect = document.getElementById("print-sheet") as HTMLSelectElement;
 const printSigRow = document.getElementById("print-sig-row") as HTMLLabelElement;
-const printSigSheetsSelect = document.getElementById("print-sig-sheets") as HTMLSelectElement;
+const printSigSheetsInput = document.getElementById("print-sig-sheets") as HTMLInputElement;
 const printCreepRow = document.getElementById("print-creep-row") as HTMLLabelElement;
 const printPaperThicknessSelect = document.getElementById("print-paper-thickness") as HTMLSelectElement;
 const printCreepFactorRow = document.getElementById("print-creep-factor-row") as HTMLLabelElement;
@@ -805,10 +805,12 @@ function getPrintOptions(): PrintOptions {
   const thickness = Number(printPaperThicknessSelect.value) || 0;
   const rawFactor = printCreepFactorInput.value.trim();
   const parsedFactor = rawFactor === "" ? NaN : Number(rawFactor);
+  const rawSigSheets = printSigSheetsInput.value.trim();
+  const parsedSigSheets = rawSigSheets === "" ? 0 : Number(rawSigSheets);
   return {
     mode: printModeSelect.value as PrintMode,
     sheet: printSheetSelect.value as SheetSizeName,
-    sheets_per_signature: Number(printSigSheetsSelect.value) || 0,
+    sheets_per_signature: parsedSigSheets,
     crop_marks: printCropCheck.checked,
     paper_thickness_mm: thickness,
     creep_factor: thickness > 0 ? parsedFactor : undefined,
@@ -817,6 +819,12 @@ function getPrintOptions(): PrintOptions {
 }
 
 function updatePrintGuide(samplePlan: JournalPlan | null): void {
+  const fullOrSample = lastFullPlan ?? samplePlan;
+  if (fullOrSample) {
+    const maxSheets = Math.max(1, Math.ceil(fullOrSample.pages.length / 4));
+    printSigSheetsInput.max = String(maxSheets);
+    printSigRow.title = `Sheets per sewn signature / booklet (0 = all ${maxSheets} sheets in 1 booklet, max ${maxSheets})`;
+  }
   const opts = getPrintOptions();
   const isPrint = opts.mode !== "digital";
   const isSig = opts.mode === "signatures";
@@ -1348,7 +1356,7 @@ dlSamplePdfBtn.addEventListener("click", () =>
 for (const el of [
   printModeSelect,
   printSheetSelect,
-  printSigSheetsSelect,
+  printSigSheetsInput,
   printPaperThicknessSelect,
   printCreepFactorInput,
   printFoldLineSelect,

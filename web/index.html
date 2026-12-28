@@ -149,17 +149,28 @@
                   <option value="letter">Letter</option>
                 </select>
               </label>
-              <label id="print-sig-row" class="print-row">
+              <label id="print-sig-row" class="print-row" title="Sheets per sewn signature / booklet (0 = all pages in 1 booklet)">
                 <span>Sheets / Sig</span>
-                <select id="print-sig-sheets" class="select select-sm">
-                  <option value="4" selected>4 sheets (16p)</option>
+                <input
+                  id="print-sig-sheets"
+                  class="select select-sm"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value="4"
+                  list="print-sig-sheets-presets"
+                  aria-label="Sheets per signature (0 for single booklet)"
+                />
+                <datalist id="print-sig-sheets-presets">
+                  <option value="0">All (1 booklet)</option>
+                  <option value="4">4 sheets (16p)</option>
                   <option value="5">5 sheets (20p)</option>
                   <option value="6">6 sheets (24p)</option>
                   <option value="8">8 sheets (32p)</option>
                   <option value="12">12 sheets (48p)</option>
                   <option value="16">16 sheets (64p)</option>
-                  <option value="0">All (1 booklet)</option>
-                </select>
+                  <option value="20">20 sheets (80p)</option>
+                </datalist>
               </label>
               <label id="print-creep-row" class="print-row" title="Add outer spine wrap allowance so nested fore-edges line up flush">
                 <span>Paper (Creep)</span>

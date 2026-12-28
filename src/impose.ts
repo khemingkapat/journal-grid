@@ -162,11 +162,20 @@ export function imposeJournalPlan(plan: JournalPlan, opts: PrintOptions): Journa
     }
     const foldLine: FoldLineStyle = opts.fold_line ?? "inside-ticks";
 
+    const rawSheetsPerSig = opts.sheets_per_signature;
+    if (
+      typeof rawSheetsPerSig !== "number" ||
+      !Number.isFinite(rawSheetsPerSig) ||
+      !Number.isInteger(rawSheetsPerSig) ||
+      rawSheetsPerSig < 0
+    ) {
+      throw new Error(
+        `Invalid sheets_per_signature ("${String(rawSheetsPerSig)}"). Expected an integer >= 0 (0 = single booklet).`,
+      );
+    }
     const totalPages = pages.length;
-    const sheetsPerSig =
-      opts.sheets_per_signature <= 0
-        ? Math.max(1, Math.ceil(totalPages / 4))
-        : Math.max(1, Math.floor(opts.sheets_per_signature));
+    const maxSheets = Math.max(1, Math.ceil(totalPages / 4));
+    const sheetsPerSig = rawSheetsPerSig === 0 ? maxSheets : Math.min(rawSheetsPerSig, maxSheets);
     const pagesPerSig = sheetsPerSig * 4;
     const sigCount = Math.max(1, Math.ceil(totalPages / pagesPerSig));
 
