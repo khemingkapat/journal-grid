@@ -353,13 +353,13 @@
       place(top + left, dx: x - off - len, dy: y, line(length: len, stroke: st))
       place(top + left, dx: x, dy: y - off - len, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
     } else {
-      place(top + left, dx: x, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
+      place(top + left, dx: x, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 8.5mm), stroke: st))
     }
     if has-bottom {
       place(top + left, dx: x - off - len, dy: y + h, line(length: len, stroke: st))
       place(top + left, dx: x, dy: y + h + off, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
     } else {
-      place(top + left, dx: x, dy: sh - 4mm, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
+      place(top + left, dx: x, dy: sh - 8.5mm, line(start: (0pt, 0pt), end: (0pt, 8.5mm), stroke: st))
     }
   }
   if has-right {
@@ -367,13 +367,13 @@
       place(top + left, dx: x + w + off, dy: y, line(length: len, stroke: st))
       place(top + left, dx: x + w, dy: y - off - len, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
     } else {
-      place(top + left, dx: x + w, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
+      place(top + left, dx: x + w, dy: 0pt, line(start: (0pt, 0pt), end: (0pt, 8.5mm), stroke: st))
     }
     if has-bottom {
       place(top + left, dx: x + w + off, dy: y + h, line(length: len, stroke: st))
       place(top + left, dx: x + w, dy: y + h + off, line(start: (0pt, 0pt), end: (0pt, len), stroke: st))
     } else {
-      place(top + left, dx: x + w, dy: sh - 4mm, line(start: (0pt, 0pt), end: (0pt, 4mm), stroke: st))
+      place(top + left, dx: x + w, dy: sh - 8.5mm, line(start: (0pt, 0pt), end: (0pt, 8.5mm), stroke: st))
     }
   }
   if has-bottom and not has-left {
@@ -415,8 +415,8 @@
           let ch = sheet.crop_box.height_mm * 1mm
           let fold-st = (paint: th.muted, thickness: 0.35pt, dash: "dashed")
           if fold-mode == "inside-ticks" {
-            // Short dashed ticks inside the top & bottom spine margins (survives 2-cut trimming!)
-            let tick-len = 4mm
+            // Dashed ticks inside the top & bottom spine margins (8.5mm clears typical 4-5mm printer margins!)
+            let tick-len = 8.5mm
             place(top + left, dx: fx, dy: cy, line(start: (0pt, 0pt), end: (0pt, tick-len), stroke: fold-st))
             place(top + left, dx: fx, dy: cy + ch - tick-len, line(start: (0pt, 0pt), end: (0pt, tick-len), stroke: fold-st))
           } else if fold-mode == "dashed" {
